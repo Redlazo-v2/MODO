@@ -36,7 +36,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-El chat queda en `http://SERVIDOR:8002/`.
+Docker levanta Redis, el bot y el frontend juntos. El chat queda en `http://SERVIDOR:8002/`.
 
 En el servidor con Traefik de Redlazo:
 
