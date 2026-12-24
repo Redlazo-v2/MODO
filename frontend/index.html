@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MODO · Bot de consultas</title>
+  <style>
+    :root {
+      --bg: #0f1720;
+      --panel: #16202b;
+      --panel-2: #1d2a38;
+      --line: #2b3c4e;
+      --text: #eef4f8;
+      --muted: #9bb0c1;
+      --accent: #00a88f;
+      --accent-2: #12c2a6;
+      --user: #1f6f62;
+      --bot: #223244;
+      --danger: #ff6b6b;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; height: 100dvh; margin: 0; overflow: hidden; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(0, 168, 143, 0.18), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(18, 194, 166, 0.12), transparent 24%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 980px;
+      height: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 16px;
+    }
+
+    header {
+      background: rgba(22, 32, 43, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f0b429;
+    }
+
+    .dot.ok { background: var(--accent-2); }
+    .dot.err { background: var(--danger); }
+
+    .chat {
+      background: rgba(22, 32, 43, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      min-height: 0;
+    }
+
+    .messages {
+      padding: 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 16px 18px;
+      border-radius: 18px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bot);
+      border-bottom-left-radius: 6px;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user);
+      border-bottom-right-radius: 6px;
+      white-space: pre-wrap;
+    }
+
+    .msg.meta {
+      align-self: center;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 0;
+    }
+
+    .msg.bot p { margin: 0 0 12px; }
+    .msg.bot p:last-child { margin-bottom: 0; }
+    .msg.bot ul, .msg.bot ol {
+      margin: 0 0 12px;
+      padding-left: 22px;
+    }
+    .msg.bot li { margin: 0 0 8px; }
+    .msg.bot li:last-child { margin-bottom: 0; }
+    .msg.bot strong { color: #ffffff; }
+    .msg.bot a {
+      color: #8eecdc;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 600;
+    }
+    .msg.bot a:hover { color: #c8fff5; }
+    .msg.bot code {
+      background: rgba(255,255,255,0.08);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.92em;
+    }
+    .msg.bot .link-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(0, 168, 143, 0.14);
+      border: 1px solid rgba(18, 194, 166, 0.35);
+      text-decoration: none;
+    }
+
+    .composer {
+      border-top: 1px solid var(--line);
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      background: rgba(16, 24, 33, 0.7);
+    }
+
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .chip:hover { border-color: var(--accent); }
+
+    form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    textarea {
+      resize: none;
+      min-height: 54px;
+      max-height: 140px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #101820;
+      color: var(--text);
+      padding: 12px 14px;
+      font: inherit;
+    }
+
+    textarea:focus {
+      outline: 2px solid rgba(0, 168, 143, 0.35);
+      border-color: var(--accent);
+    }
+
+    button.send {
+      border: 0;
+      border-radius: 14px;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent));
+      color: #04241f;
+      font-weight: 700;
+      padding: 0 18px;
+      cursor: pointer;
+      min-width: 110px;
+    }
+
+    button.send:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    @media (max-width: 720px) {
+      .app { padding: 10px; gap: 10px; }
+      header { flex-direction: column; align-items: flex-start; padding: 14px; }
+      .brand h1 { font-size: 18px; }
+      .msg { max-width: 94%; }
+      .suggestions { max-height: 76px; overflow-y: auto; }
+      form { grid-template-columns: 1fr auto; }
+      button.send { min-height: 46px; min-width: 88px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>MODO · Bot de consultas</h1>
+        <p>Preguntá sobre integraciones, credenciales, testing, plugins, webhooks y casuísticas.</p>
+      </div>
+      <div class="status">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Conectando...</span>
+      </div>
+    </header>
+
+    <section class="chat">
+      <div class="messages" id="messages"></div>
+      <div class="composer">
+        <div class="suggestions" id="suggestions"></div>
+        <form id="chatForm">
+          <textarea id="input" placeholder="Escribí tu consulta..." rows="2"></textarea>
+          <button class="send" id="sendBtn" type="submit">Enviar</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const messagesEl = document.getElementById("messages");
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const suggestionsEl = document.getElementById("suggestions");
+
+    const conversationId = "web_" + Date.now();
+    const userId = "tester_web";
+    const suggestions = [
+      "¿Cómo obtengo credenciales de testing?",
+      "El QR de preproducción me dice que no es válido",
+      "¿Cuál es el máximo de external_intention_id?",
+      "¿Cómo valido la firma de los webhooks?",
+      "Tengo el plugin viejo de WooCommerce y no autentica",
+    ];
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function inlineFormat(text) {
+      const placeholders = [];
+      const stash = (html) => {
+        const key = `@@TOKEN${placeholders.length}@@`;
+        placeholders.push(html);
+        return key;
+      };
+
+      let out = escapeHtml(text);
+
+      out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, (_, label, href) => {
+        return stash(`<a class="link-card" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+      });
+
+      out = out.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+
+      out = out.replace(/(^|[\s(])((https?:\/\/)[^\s<]+)/g, (_, prefix, url) => {
+        const clean = url.replace(/[),.;]+$/, "");
+        const trail = url.slice(clean.length);
+        return `${prefix}${stash(`<a class="link-card" href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>`)}${trail}`;
+      });
+
+      out = out.replace(/\b([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})\b/gi, (email) => {
+        return stash(`<a href="mailto:${email}">${email}</a>`);
+      });
+
+      placeholders.forEach((html, index) => {
+        out = out.replace(`@@TOKEN${index}@@`, html);
+      });
+      return out;
+    }
+
+    function renderMarkdown(text) {
+      const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+      const html = [];
+      let listType = null;
+
+      const closeList = () => {
+        if (listType) {
+          html.push(listType === "ol" ? "</ol>" : "</ul>");
+          listType = null;
+        }
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          closeList();
+          continue;
+        }
+
+        const ordered = line.match(/^\d+\.\s+(.*)$/);
+        const bullet = line.match(/^[-*]\s+(.*)$/);
+
+        if (ordered) {
+          if (listType !== "ol") {
+            closeList();
+            html.push("<ol>");
+            listType = "ol";
+          }
+          html.push(`<li>${inlineFormat(ordered[1])}</li>`);
+          continue;
+        }
+
+        if (bullet) {
+          if (listType !== "ul") {
+            closeList();
+            html.push("<ul>");
+            listType = "ul";
+          }
+          html.push(`<li>${inlineFormat(bullet[1])}</li>`);
+          continue;
+        }
+
+        closeList();
+        html.push(`<p>${inlineFormat(line)}</p>`);
+      }
+
+      closeList();
+      return html.join("");
+    }
+
+    function addMessage(text, role) {
+      const el = document.createElement("div");
+      el.className = "msg " + role;
+      if (role === "bot") el.innerHTML = renderMarkdown(text);
+      else el.textContent = text;
+      messagesEl.appendChild(el);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return el;
+    }
+
+    function setBusy(busy) {
+      sendBtn.disabled = busy;
+      input.disabled = busy;
+    }
+
+    const BASE = window.location.pathname.endsWith("/")
+      ? window.location.pathname
+      : window.location.pathname + "/";
+
+    function apiUrl(path) {
+      return BASE + String(path).replace(/^\//, "");
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch(apiUrl("health"));
+        const data = await res.json();
+        if (data.status === "ok") {
+          statusDot.className = "dot ok";
+          statusText.textContent = "Bot en línea";
+        } else {
+          throw new Error("health no ok");
+        }
+      } catch (err) {
+        statusDot.className = "dot err";
+        statusText.textContent = "Sin conexión";
+      }
+    }
+
+    async function pollResponse(conversacionId) {
+      for (let i = 0; i < 40; i++) {
+        const res = await fetch(apiUrl("response/" + encodeURIComponent(conversacionId)));
+        const data = await res.json();
+        if (data.status === "completed" && data.response) return data.response;
+        if (data.status === "error") throw new Error("El bot devolvió un error");
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      throw new Error("La respuesta tardó demasiado");
+    }
+
+    async function sendMessage(text) {
+      addMessage(text, "user");
+      const pending = addMessage("Estoy buscando en la documentación...", "meta");
+      setBusy(true);
+      try {
+        const res = await fetch(apiUrl("chat"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            client_id: "modo",
+            user_id: userId,
+            conversacion_id: conversationId,
+            message: text,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "No se pudo enviar la consulta");
+
+        let answer = data.response;
+        if (data.status !== "completed" || !answer) {
+          answer = await pollResponse(conversationId);
+        }
+        pending.remove();
+        addMessage(answer, "bot");
+      } catch (err) {
+        pending.remove();
+        addMessage("No pude obtener la respuesta: " + err.message, "bot");
+      } finally {
+        setBusy(false);
+        input.focus();
+      }
+    }
+
+    suggestions.forEach((text) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.textContent = text;
+      btn.addEventListener("click", () => {
+        input.value = text;
+        form.requestSubmit();
+      });
+      suggestionsEl.appendChild(btn);
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      sendMessage(text);
+    });
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    addMessage("Hola, soy el asistente de consultas de MODO.\n\nPuedo ayudarte con credenciales, testing, plugins, webhooks, cuotas y errores de integración. Elegí una sugerencia o escribí tu consulta.", "bot");
+    checkHealth();
+    setInterval(checkHealth, 15000);
+    input.focus();
+  </script>
+</body>
+</html>

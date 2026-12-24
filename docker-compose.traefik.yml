@@ -1,0 +1,4 @@
+networks:
+  web:
+    name: n8n_web
+    external: true

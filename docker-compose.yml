@@ -1,0 +1,52 @@
+networks:
+  web:
+  internal:
+    external: false
+
+services:
+  app:
+    build: .
+    container_name: modo-bot-app
+    expose:
+      - "8002"
+    env_file:
+      - .env
+    ports:
+      - "8002:8002"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - web
+      - internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.modo-bot.rule=Host(`n8n.redlazo.com`) && PathPrefix(`/modo`)"
+      - "traefik.http.routers.modo-bot.entrypoints=websecure"
+      - "traefik.http.routers.modo-bot.tls.certresolver=le"
+      - "traefik.http.routers.modo-bot.middlewares=modo-bot-strip"
+      - "traefik.http.middlewares.modo-bot-strip.stripprefix.prefixes=/modo"
+      - "traefik.http.services.modo-bot.loadbalancer.server.port=8002"
+      - "traefik.http.routers.modo-bot-http.rule=Host(`n8n.redlazo.com`) && PathPrefix(`/modo`)"
+      - "traefik.http.routers.modo-bot-http.entrypoints=web"
+      - "traefik.http.routers.modo-bot-http.middlewares=redirect-https"
+
+  redis:
+    image: redis:7-alpine
+    container_name: modo-bot-redis
+    expose:
+      - "6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - internal
+
+volumes:
+  redisdata:
